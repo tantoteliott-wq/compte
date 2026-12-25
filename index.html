@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Budget — Suivi Financier Personnel</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+    }
+    .nav-btn {
+      transition: all 0.18s ease;
+    }
+    .nav-btn.active {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ========================================================= -->
+  <!-- BARRE LATÉRALE (DESKTOP) & BARRE SUPÉRIEURE (MOBILE)      -->
+  <!-- ========================================================= -->
+  <aside class="bg-white border-b lg:border-b-0 lg:border-r border-slate-200 lg:w-64 lg:min-h-screen lg:sticky lg:top-0 z-30 flex flex-col shrink-0">
+    <!-- Logo & Actions mobiles -->
+    <div class="p-4 lg:p-5 flex items-center justify-between gap-3 border-b border-slate-100">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="wallet" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight">Mon Budget</h1>
+          <p class="text-[11px] text-slate-500">4 Comptes &amp; Épargne</p>
+        </div>
+      </div>
+
+      <!-- Boutons rapides (Mobile) -->
+      <div class="flex lg:hidden items-center gap-1.5">
+        <button type="button" onclick="openAuthModal()" id="mobile-auth-btn" title="Compte & Sync Cloud" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg border border-indigo-200 flex items-center gap-1">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="exportBackupJSON()" title="Sauvegarder (JSON)" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-200">
+          <i data-lucide="save" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="triggerImportBackup()" title="Charger une sauvegarde" class="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg border border-emerald-200">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="exportCSV()" title="Exporter CSV" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="openResetModal()" title="Réinitialiser" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation des 5 pages -->
+    <nav class="p-2 lg:p-3 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible">
+      <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn active flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+        <span>Tableau de bord</span>
+      </button>
+      <button type="button" onclick="switchTab('checking')" id="tab-checking" class="nav-btn text-slate-600 hover:bg-slate-100 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap">
+        <i data-lucide="credit-card" class="w-4 h-4 shrink-0 text-blue-600"></i>
+        <span>Compte Courant</span>
+      </button>
+      <button type="button" onclick="switchTab('livret')" id="tab-livret" class="nav-btn text-slate-600 hover:bg-slate-100 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap">
+        <i data-lucide="piggy-bank" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+        <span>Livret A</span>
+      </button>
+      <button type="button" onclick="switchTab('jeune')" id="tab-jeune" class="nav-btn text-slate-600 hover:bg-slate-100 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap">
+        <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-violet-600"></i>
+        <span>Livret Jeune</span>
+      </button>
+      <button type="button" onclick="switchTab('av')" id="tab-av" class="nav-btn text-slate-600 hover:bg-slate-100 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap">
+        <i data-lucide="trending-up" class="w-4 h-4 shrink-0 text-amber-500"></i>
+        <span>Assurance Vie</span>
+      </button>
+    </nav>
+
+    <!-- Actions de sauvegarde (Desktop) -->
+    <div class="hidden lg:flex flex-col gap-2 mt-auto p-4 border-t border-slate-100">
+      <!-- Carte de statut Compte & Sync Cloud -->
+      <div id="cloud-status-card" class="p-3 rounded-xl bg-slate-50 border border-slate-200 mb-1">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="cloud-status-title" class="text-xs font-bold text-slate-700 truncate">Mode local</span>
+        </div>
+        <p id="cloud-status-email" class="text-[11px] text-slate-500 truncate mb-2">Non connecté</p>
+        <button type="button" onclick="openAuthModal()" id="cloud-auth-btn" class="w-full px-2.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+          Connexion / Créer un compte
+        </button>
+        <button type="button" onclick="handleSignOut()" id="cloud-logout-btn" class="hidden w-full mt-1.5 px-2.5 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Déconnexion
+        </button>
+      </div>
+
+      <button type="button" onclick="exportBackupJSON()" class="w-full px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-xl flex items-center justify-center gap-2 transition">
+        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+        Sauvegarder (JSON)
+      </button>
+      <button type="button" onclick="triggerImportBackup()" class="w-full px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl flex items-center justify-center gap-2 transition">
+        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+        Charger une sauvegarde
+      </button>
+      <button type="button" onclick="exportCSV()" class="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center justify-center gap-2 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        Exporter CSV
+      </button>
+      <button type="button" onclick="openResetModal()" class="w-full px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl flex items-center justify-center gap-2 transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        Réinitialiser
+      </button>
+    </div>
+
+    <!-- Input fichier caché pour la restauration (.json / .csv) -->
+    <input type="file" id="import-backup-input" accept=".json,.csv" class="hidden" onchange="handleImportBackup(event)" />
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- CONTENU PRINCIPAL                                         -->
+  <!-- ========================================================= -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+    <!-- PAGE 1 : TABLEAU DE BORD -->
+    <section id="view-dashboard" class="space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Tableau de bord</h2>
+          <p class="text-sm text-slate-500">Vue d'ensemble de ton patrimoine sur tes 4 comptes.</p>
+        </div>
+        <div class="text-left sm:text-right">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Patrimoine total</p>
+          <p id="dash-total-wealth" class="text-3xl font-extrabold text-slate-900">0,00 €</p>
+        </div>
+      </div>
+
+      <!-- Cartes des 4 comptes -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <button type="button" onclick="switchTab('checking')" class="card p-5 text-left hover:border-blue-300 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">Compte Courant</span>
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition">
+              <i data-lucide="credit-card" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="dash-checking-balance" class="text-2xl font-bold text-slate-900">0,00 €</p>
+          <p id="dash-checking-count" class="text-xs text-slate-500 mt-1">0 opération</p>
+        </button>
+
+        <button type="button" onclick="switchTab('livret')" class="card p-5 text-left hover:border-emerald-300 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Livret A</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition">
+              <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="dash-livret-balance" class="text-2xl font-bold text-slate-900">0,00 €</p>
+          <p id="dash-livret-split" class="text-xs text-slate-500 mt-1">Épargne / En attendant</p>
+        </button>
+
+        <button type="button" onclick="switchTab('jeune')" class="card p-5 text-left hover:border-violet-300 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-violet-600">Livret Jeune</span>
+            <div class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:bg-violet-600 group-hover:text-white transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="dash-jeune-balance" class="text-2xl font-bold text-slate-900">0,00 €</p>
+          <p id="dash-jeune-cap" class="text-xs text-slate-500 mt-1">Plafond : 1 600,00 €</p>
+        </button>
+
+        <button type="button" onclick="switchTab('av')" class="card p-5 text-left hover:border-amber-300 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Assurance Vie</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <p id="dash-av-balance" class="text-2xl font-bold text-slate-900">0,00 €</p>
+          <p id="dash-av-perf" class="text-xs text-emerald-600 font-medium mt-1">+0,00 €</p>
+        </button>
+      </div>
+
+      <!-- Graphiques Tableau de bord -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5 lg:col-span-2 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Évolution interactive</h3>
+              <p class="text-xs text-slate-500">Compare la courbe de ton Compte Courant et de ton Assurance Vie.</p>
+            </div>
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
+              <button type="button" onclick="setDashChartMode('checking')" id="dash-mode-checking" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Courant</button>
+              <button type="button" onclick="setDashChartMode('av')" id="dash-mode-av" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Assurance Vie</button>
+              <button type="button" onclick="setDashChartMode('both')" id="dash-mode-both" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Les deux</button>
+            </div>
+          </div>
+          <div class="relative w-full h-72">
+            <canvas id="dashLineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-slate-900">Répartition</h3>
+            <p class="text-xs text-slate-500">Part de chaque compte dans ton patrimoine.</p>
+          </div>
+          <div class="relative w-full h-60 flex items-center justify-center">
+            <canvas id="dashDoughnutChart"></canvas>
+          </div>
+          <div id="dash-doughnut-legend" class="mt-4 space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2 : COMPTE COURANT (BLEU) -->
+    <section id="view-checking" class="hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full mb-2">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Compte Courant
+          </span>
+          <h2 class="text-2xl font-extrabold text-slate-900">Suivi des dépenses &amp; entrées</h2>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-right">
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <p class="text-[11px] text-slate-400 font-medium">Entrées</p>
+            <p id="chk-total-in" class="text-sm font-bold text-emerald-600">0,00 €</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <p class="text-[11px] text-slate-400 font-medium">Sorties</p>
+            <p id="chk-total-out" class="text-sm font-bold text-rose-600">0,00 €</p>
+          </div>
+          <div class="bg-blue-600 text-white rounded-xl px-3 py-2 shadow-sm">
+            <p class="text-[11px] text-blue-100 font-medium">Solde</p>
+            <p id="chk-balance" class="text-sm font-bold">0,00 €</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graphique + Formulaire -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5 lg:col-span-2">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Évolution du solde</h3>
+          <div class="relative w-full h-64">
+            <canvas id="checkingLineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Ajouter une opération</h3>
+          <form id="form-checking" onsubmit="addChecking(event)" class="space-y-3">
+            <div>
+              <label for="chk-date" class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+              <input id="chk-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="chk-amount" class="block text-xs font-semibold text-slate-600 mb-1">Montant (€) — négatif pour une dépense</label>
+              <input id="chk-amount" type="number" step="0.01" required placeholder="Ex: -4.50 ou 50.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="chk-reason" class="block text-xs font-semibold text-slate-600 mb-1">Raison</label>
+              <input id="chk-reason" type="text" required placeholder="Ex: manger, argent de poche..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="chk-category" class="block text-xs font-semibold text-slate-600 mb-1">Catégorie</label>
+              <select id="chk-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Alimentation">Alimentation</option>
+                <option value="Argent de poche">Argent de poche</option>
+                <option value="Remboursement">Remboursement</option>
+                <option value="Parrainage">Parrainage</option>
+                <option value="Placement">Placement</option>
+                <option value="Transport / Auto-école">Transport / Auto-école</option>
+                <option value="Cadeaux">Cadeaux</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Enregistrer l'opération
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Filtres & Tableau -->
+      <div class="card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h3 class="text-base font-bold text-slate-900">Historique des opérations</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="chk-search" type="text" oninput="renderChecking()" placeholder="Rechercher..." class="px-3 py-1.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <select id="chk-filter-type" onchange="renderChecking()" class="px-3 py-1.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">Tout</option>
+              <option value="in">Entrées (+)</option>
+              <option value="out">Dépenses (-)</option>
+            </select>
+            <select id="chk-filter-cat" onchange="renderChecking()" class="px-3 py-1.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">Toutes catégories</option>
+              <option value="Alimentation">Alimentation</option>
+              <option value="Argent de poche">Argent de poche</option>
+              <option value="Remboursement">Remboursement</option>
+              <option value="Parrainage">Parrainage</option>
+              <option value="Placement">Placement</option>
+              <option value="Transport / Auto-école">Transport / Auto-école</option>
+              <option value="Cadeaux">Cadeaux</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="text-xs uppercase tracking-wider text-slate-400 border-b border-slate-200">
+                <th class="py-2.5 pr-3">Date</th>
+                <th class="py-2.5 px-3">Raison</th>
+                <th class="py-2.5 px-3">Catégorie</th>
+                <th class="py-2.5 px-3 text-right">Montant</th>
+                <th class="py-2.5 px-3 text-right">Solde après</th>
+                <th class="py-2.5 pl-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="chk-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3 : LIVRET A (VERT) -->
+    <section id="view-livret" class="hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full mb-2">
+            <i data-lucide="piggy-bank" class="w-3.5 h-3.5"></i> Livret A
+          </span>
+          <h2 class="text-2xl font-extrabold text-slate-900">Épargne &amp; En attendant</h2>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-right">
+          <div class="bg-white border border-emerald-200 rounded-xl px-3 py-2">
+            <p class="text-[11px] text-emerald-600 font-medium">Épargne</p>
+            <p id="liv-epargne-total" class="text-sm font-bold text-slate-900">0,00 €</p>
+          </div>
+          <div class="bg-white border border-amber-200 rounded-xl px-3 py-2">
+            <p class="text-[11px] text-amber-600 font-medium">En attendant</p>
+            <p id="liv-attente-total" class="text-sm font-bold text-slate-900">0,00 €</p>
+          </div>
+          <div class="bg-emerald-600 text-white rounded-xl px-3 py-2 shadow-sm">
+            <p class="text-[11px] text-emerald-100 font-medium">Total Livret A</p>
+            <p id="liv-total" class="text-sm font-bold">0,00 €</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Graphique répartition Livret A -->
+        <div class="card p-5 flex flex-col">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Répartition des poches</h3>
+          <div class="relative w-full h-56 flex items-center justify-center">
+            <canvas id="livretChart"></canvas>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100">
+              <p class="text-emerald-700 font-semibold">Épargne</p>
+              <p id="liv-pct-epargne" class="text-sm font-bold text-slate-900">0%</p>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-100">
+              <p class="text-amber-700 font-semibold">En attendant</p>
+              <p id="liv-pct-attente" class="text-sm font-bold text-slate-900">0%</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ajouter un mouvement -->
+        <div class="card p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Ajouter un mouvement</h3>
+          <form id="form-livret" onsubmit="addLivret(event)" class="space-y-3">
+            <div>
+              <label for="liv-date" class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+              <input id="liv-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="liv-amount" class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+              <input id="liv-amount" type="number" step="0.01" required placeholder="Ex: 50.00 ou -20.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="liv-category" class="block text-xs font-semibold text-slate-600 mb-1">Poche</label>
+              <select id="liv-category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Épargne">Épargne</option>
+                <option value="En attendant">En attendant</option>
+              </select>
+            </div>
+            <div>
+              <label for="liv-reason" class="block text-xs font-semibold text-slate-600 mb-1">Raison</label>
+              <input id="liv-reason" type="text" required placeholder="Ex: Placement, Argent liquide..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Ajouter au Livret A
+            </button>
+          </form>
+        </div>
+
+        <!-- Transfert interne -->
+        <div class="card p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Transfert interne</h3>
+          <p class="text-xs text-slate-500 mb-3">Déplace de l'argent entre <strong>Épargne</strong> et <strong>En attendant</strong> sans changer le solde total.</p>
+          <form id="form-livret-transfer" onsubmit="transferLivret(event)" class="space-y-3">
+            <div>
+              <label for="liv-tr-direction" class="block text-xs font-semibold text-slate-600 mb-1">Sens du transfert</label>
+              <select id="liv-tr-direction" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="att-to-ep">En attendant → Épargne</option>
+                <option value="ep-to-att">Épargne → En attendant</option>
+              </select>
+            </div>
+            <div>
+              <label for="liv-tr-amount" class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+              <input id="liv-tr-amount" type="number" step="0.01" min="0.01" required placeholder="Ex: 100.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="liv-tr-reason" class="block text-xs font-semibold text-slate-600 mb-1">Note (optionnelle)</label>
+              <input id="liv-tr-reason" type="text" placeholder="Ex: Mise en épargne définitive" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+              Transférer
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Historique Livret A -->
+      <div class="card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-bold text-slate-900">Historique Livret A</h3>
+          <select id="liv-filter-cat" onchange="renderLivret()" class="px-3 py-1.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">Les deux poches</option>
+            <option value="Épargne">Épargne uniquement</option>
+            <option value="En attendant">En attendant uniquement</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="text-xs uppercase tracking-wider text-slate-400 border-b border-slate-200">
+                <th class="py-2.5 pr-3">Date</th>
+                <th class="py-2.5 px-3">Raison</th>
+                <th class="py-2.5 px-3">Poche</th>
+                <th class="py-2.5 px-3 text-right">Montant</th>
+                <th class="py-2.5 pl-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="liv-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4 : LIVRET JEUNE (VIOLET) -->
+    <section id="view-jeune" class="hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 bg-violet-50 px-2.5 py-1 rounded-full mb-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Livret Jeune
+          </span>
+          <h2 class="text-2xl font-extrabold text-slate-900">Suivi &amp; Plafond légal (1 600,00 €)</h2>
+        </div>
+        <div class="bg-violet-600 text-white rounded-xl px-4 py-2 shadow-sm text-right">
+          <p class="text-[11px] text-violet-100 font-medium">Solde actuel</p>
+          <p id="jeune-balance" class="text-xl font-bold">0,00 €</p>
+        </div>
+      </div>
+
+      <!-- Barre de progression plafond -->
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-2 text-sm">
+          <span class="font-semibold text-slate-700">Progression vers le plafond de 1 600,00 €</span>
+          <span id="jeune-pct-label" class="font-bold text-violet-700">0 %</span>
+        </div>
+        <div class="w-full h-3.5 bg-violet-100 rounded-full overflow-hidden">
+          <div id="jeune-progress-bar" class="h-full bg-violet-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="jeune-remaining" class="text-xs text-slate-500 mt-2">Reste 1 600,00 € avant d'atteindre le plafond.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Nouveau dépôt / retrait</h3>
+          <form id="form-jeune" onsubmit="addJeune(event)" class="space-y-3">
+            <div>
+              <label for="j-date" class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+              <input id="j-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div>
+              <label for="j-amount" class="block text-xs font-semibold text-slate-600 mb-1">Montant (€) — négatif pour retrait</label>
+              <input id="j-amount" type="number" step="0.01" required placeholder="Ex: 50.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div>
+              <label for="j-reason" class="block text-xs font-semibold text-slate-600 mb-1">Raison</label>
+              <input id="j-reason" type="text" required placeholder="Ex: Épargne mensuelle" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Enregistrer
+            </button>
+          </form>
+        </div>
+
+        <div class="card p-5 lg:col-span-2">
+          <h3 class="text-base font-bold text-slate-900 mb-4">Historique Livret Jeune</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="text-xs uppercase tracking-wider text-slate-400 border-b border-slate-200">
+                  <th class="py-2.5 pr-3">Date</th>
+                  <th class="py-2.5 px-3">Raison</th>
+                  <th class="py-2.5 px-3 text-right">Montant</th>
+                  <th class="py-2.5 pl-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="jeune-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5 : ASSURANCE VIE (AMBRE) -->
+    <section id="view-av" class="hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full mb-2">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Assurance Vie
+          </span>
+          <h2 class="text-2xl font-extrabold text-slate-900">Évolution de la valeur</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-right">
+          <div class="bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <p class="text-[11px] text-slate-400 font-medium">Variation totale</p>
+            <p id="av-perf-total" class="text-sm font-bold text-emerald-600">+0,00 €</p>
+          </div>
+          <div class="bg-amber-500 text-white rounded-xl px-3 py-2 shadow-sm">
+            <p class="text-[11px] text-amber-100 font-medium">Dernière valeur</p>
+            <p id="av-latest-value" class="text-sm font-bold">0,00 €</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5 lg:col-span-2">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Courbe de valorisation</h3>
+          <div class="relative w-full h-72">
+            <canvas id="avLineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Ajouter un relevé</h3>
+          <form id="form-av" onsubmit="addAv(event)" class="space-y-3">
+            <div>
+              <label for="av-date" class="block text-xs font-semibold text-slate-600 mb-1">Date du relevé</label>
+              <input id="av-date" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label for="av-value" class="block text-xs font-semibold text-slate-600 mb-1">Valeur totale (€)</label>
+              <input id="av-value" type="number" step="0.01" min="0" required placeholder="Ex: 8750.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              Ajouter le relevé
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card p-5">
+        <h3 class="text-base font-bold text-slate-900 mb-4">Tableau des relevés &amp; variations</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="text-xs uppercase tracking-wider text-slate-400 border-b border-slate-200">
+                <th class="py-2.5 pr-3">Date</th>
+                <th class="py-2.5 px-3 text-right">Valeur</th>
+                <th class="py-2.5 px-3 text-right">Variation vs précédent (€)</th>
+                <th class="py-2.5 pl-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="av-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in max-w-sm">
+    <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-message">Action effectuée</span>
+  </div>
+
+  <!-- Modale de confirmation de réinitialisation -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Réinitialiser les données ?</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-6">Cette action va remplacer tes modifications actuelles par les données d'origine sur les 4 comptes. Pense à faire une sauvegarde JSON avant si besoin.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Annuler</button>
+        <button type="button" onclick="confirmReset()" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Oui, réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale d'authentification (Connexion / Création de compte) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="auth-modal-title" class="text-lg font-bold text-slate-900">Synchronisation Cloud</h3>
+            <p class="text-xs text-slate-500">Accède à tes comptes depuis plusieurs appareils</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Onglets Connexion / Inscription -->
+      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-4">
+        <button type="button" onclick="setAuthMode('login')" id="auth-tab-login" class="py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Connexion</button>
+        <button type="button" onclick="setAuthMode('signup')" id="auth-tab-signup" class="py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Créer un compte</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold text-slate-600 mb-1">Adresse e-mail</label>
+          <input id="auth-email" type="email" required placeholder="exemple@email.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold text-slate-600 mb-1">Mot de passe</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="6 caractères minimum" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <label id="auth-migrate-wrap" class="hidden flex items-start gap-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-800 cursor-pointer">
+          <input id="auth-migrate-check" type="checkbox" checked class="mt-0.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Importer les données actuellement affichées dans ce navigateur vers mon nouveau compte cloud.</span>
+        </label>
+
+        <div id="auth-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"></div>
+
+        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span id="auth-submit-text">Se connecter</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIQUE JAVASCRIPT                                        -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY_CHECKING = 'monbudget_v3_checking';
+    const STORAGE_KEY_LIVRET   = 'monbudget_v3_livret';
+    const STORAGE_KEY_JEUNE    = 'monbudget_v3_jeune';
+    const STORAGE_KEY_AV       = 'monbudget_v3_av';
+    const JEUNE_PLAFOND        = 1600;
+
+    // 36 opérations exactes du Compte Courant (solde final : 381,73 €)
+    const DEFAULT_CHECKING_DATA = [
+      { id: 1,  date: '2025-11-19', amount:  11.88, reason: 'Apple 1 ans',      category: 'Remboursement' },
+      { id: 2,  date: '2026-10-28', amount:  50.00, reason: 'Argent de poche',  category: 'Argent de poche' },
+      { id: 3,  date: '2026-10-30', amount:   5.00, reason: 'approvisionement', category: 'Autre' },
+      { id: 4,  date: '2026-10-30', amount: 300.00, reason: 'approvisionement', category: 'Autre' },
+      { id: 5,  date: '2026-11-04', amount:  70.00, reason: 'parrainage',       category: 'Parrainage' },
+      { id: 6,  date: '2026-11-05', amount:  70.00, reason: 'parrainage',       category: 'Parrainage' },
+      { id: 7,  date: '2026-11-16', amount:  50.00, reason: 'Argent de poche',  category: 'Argent de poche' },
+      { id: 8,  date: '2026-11-17', amount:  -0.99, reason: 'Apple',            category: 'Autre' },
+      { id: 9,  date: '2026-11-19', amount:   3.95, reason: 'Remboursement',    category: 'Remboursement' },
+      { id: 10, date: '2026-11-20', amount:  -3.95, reason: 'Distributeurs',    category: 'Alimentation' },
+      { id: 11, date: '2026-11-24', amount:  -1.90, reason: 'bonbon',           category: 'Alimentation' },
+      { id: 12, date: '2026-11-25', amount:  -2.90, reason: 'manger',           category: 'Alimentation' },
+      { id: 13, date: '2026-11-28', amount: 550.00, reason: 'Remboursement',    category: 'Remboursement' },
+      { id: 14, date: '2026-11-28', amount:-140.00, reason: 'placement',        category: 'Placement' },
+      { id: 15, date: '2026-11-28', amount:   0.67, reason: 'approvisionement', category: 'Autre' },
+      { id: 16, date: '2026-11-30', amount:-540.00, reason: 'auto-école',       category: 'Transport / Auto-école' },
+      { id: 17, date: '2026-11-30', amount:  -2.45, reason: 'manger',           category: 'Alimentation' },
+      { id: 18, date: '2026-11-30', amount:  50.00, reason: 'Argent de poche',  category: 'Argent de poche' },
+      { id: 19, date: '2026-12-02', amount:  -3.40, reason: 'manger',           category: 'Alimentation' },
+      { id: 20, date: '2026-12-02', amount: -37.81, reason: 'placement',        category: 'Placement' },
+      { id: 21, date: '2026-12-02', amount: -15.90, reason: 'manger',           category: 'Alimentation' },
+      { id: 22, date: '2026-12-04', amount:  -2.45, reason: 'manger',           category: 'Alimentation' },
+      { id: 23, date: '2026-12-06', amount:  -0.50, reason: 'manger',           category: 'Alimentation' },
+      { id: 24, date: '2026-12-09', amount:  -0.50, reason: 'manger',           category: 'Alimentation' },
+      { id: 25, date: '2026-12-10', amount:  -2.00, reason: 'manger',           category: 'Alimentation' },
+      { id: 26, date: '2026-12-14', amount:  -4.25, reason: 'manger',           category: 'Alimentation' },
+      { id: 27, date: '2026-12-15', amount:  -4.25, reason: 'manger',           category: 'Alimentation' },
+      { id: 28, date: '2026-12-15', amount:  50.00, reason: 'Argent de poche',  category: 'Argent de poche' },
+      { id: 29, date: '2026-12-16', amount:  -2.90, reason: 'manger',           category: 'Alimentation' },
+      { id: 30, date: '2026-12-17', amount:  -8.00, reason: 'manger',           category: 'Alimentation' },
+      { id: 31, date: '2026-12-17', amount:  -0.99, reason: 'apple',            category: 'Autre' },
+      { id: 32, date: '2026-12-18', amount:  -8.34, reason: 'manger',           category: 'Alimentation' },
+      { id: 33, date: '2026-12-18', amount:  -3.40, reason: 'manger',           category: 'Alimentation' },
+      { id: 34, date: '2026-12-19', amount: -20.00, reason: 'cadeau',           category: 'Cadeaux' },
+      { id: 35, date: '2026-12-19', amount: -19.99, reason: 'cadeau',           category: 'Cadeaux' },
+      { id: 36, date: '2026-12-22', amount:  -2.90, reason: 'manger',           category: 'Alimentation' }
+    ];
+
+    // 7 opérations exactes du Livret A (Épargne : 1 373,29 € | En attendant : 537,81 € | Total : 1 911,10 €)
+    const DEFAULT_LIVRET_DATA = [
+      { id: 101, date: '2026-12-02', amount:   37.81, reason: 'Placement (exemple)', category: 'En attendant' },
+      { id: 102, date: '2026-12-19', amount:  360.00, reason: 'Argent liquide',      category: 'En attendant' },
+      { id: 103, date: '2026-11-28', amount:  140.00, reason: 'Placement',           category: 'En attendant' },
+      { id: 104, date: '2026-10-29', amount: 1300.00, reason: 'Départ',              category: 'Épargne' },
+      { id: 105, date: '2026-10-30', amount:   70.00, reason: 'Placement',           category: 'Épargne' },
+      { id: 106, date: '2026-11-24', amount:  -66.71, reason: 'Pas 0',               category: 'Épargne' },
+      { id: 107, date: '2026-11-28', amount:   70.00, reason: 'Placement',           category: 'Épargne' }
+    ];
+
+    // Livret Jeune (vide par défaut, prêt à être complété)
+    const DEFAULT_JEUNE_DATA = [];
+
+    // 8 relevés exacts de l'Assurance Vie
+    const DEFAULT_AV_DATA = [
+      { id: 201, date: '2026-11-15', value: 8603.52 },
+      { id: 202, date: '2026-12-01', value: 8562.47 },
+      { id: 203, date: '2026-12-03', value: 8693.30 },
+      { id: 204, date: '2026-12-06', value: 8693.30 },
+      { id: 205, date: '2026-12-10', value: 8708.57 },
+      { id: 206, date: '2026-12-19', value: 8665.86 },
+      { id: 207, date: '2026-12-22', value: 8665.86 },
+      { id: 208, date: '2026-12-24', value: 8731.32 }
+    ];
+
+    let checkingTransactions = [];
+    let livretTransactions   = [];
+    let jeuneTransactions    = [];
+    let avSnapshots          = [];
+    let dashChartMode        = 'checking';
+
+    let chartDashLine     = null;
+    let chartDashDoughnut = null;
+    let chartCheckingLine = null;
+    let chartLivret       = null;
+    let chartAvLine       = null;
+
+    // Utilitaires de formatage
+    function formatEUR(val) {
+      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(val);
+    }
+
+    function formatDateFR(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function formatDateShort(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon  = document.getElementById('toast-icon');
+      document.getElementById('toast-message').textContent = msg;
+      if (isError) {
+        toast.classList.remove('bg-slate-900');
+        toast.classList.add('bg-rose-600');
+        icon.setAttribute('data-lucide', 'alert-circle');
+        icon.className = 'w-4 h-4 text-white shrink-0';
+      } else {
+        toast.classList.remove('bg-rose-600');
+        toast.classList.add('bg-slate-900');
+        icon.setAttribute('data-lucide', 'check-circle-2');
+        icon.className = 'w-4 h-4 text-emerald-400 shrink-0';
+      }
+      if (window.lucide) lucide.createIcons();
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+    // Persistence localStorage + Sync Cloud (Firebase)
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CHECKING, JSON.stringify(checkingTransactions));
+        localStorage.setItem(STORAGE_KEY_LIVRET,   JSON.stringify(livretTransactions));
+        localStorage.setItem(STORAGE_KEY_JEUNE,    JSON.stringify(jeuneTransactions));
+        localStorage.setItem(STORAGE_KEY_AV,       JSON.stringify(avSnapshots));
+      } catch (e) {
+        showToast('Impossible de sauvegarder dans le navigateur.', true);
+      }
+      if (typeof window.__syncToCloud === 'function') {
+        window.__syncToCloud();
+      }
+    }
+
+    function loadData() {
+      try {
+        const c = JSON.parse(localStorage.getItem(STORAGE_KEY_CHECKING));
+        const l = JSON.parse(localStorage.getItem(STORAGE_KEY_LIVRET));
+        const j = JSON.parse(localStorage.getItem(STORAGE_KEY_JEUNE));
+        const a = JSON.parse(localStorage.getItem(STORAGE_KEY_AV));
+        checkingTransactions = Array.isArray(c) ? c : structuredClone(DEFAULT_CHECKING_DATA);
+        livretTransactions   = Array.isArray(l) ? l : structuredClone(DEFAULT_LIVRET_DATA);
+        jeuneTransactions    = Array.isArray(j) ? j : structuredClone(DEFAULT_JEUNE_DATA);
+        avSnapshots          = Array.isArray(a) ? a : structuredClone(DEFAULT_AV_DATA);
+      } catch (e) {
+        checkingTransactions = structuredClone(DEFAULT_CHECKING_DATA);
+        livretTransactions   = structuredClone(DEFAULT_LIVRET_DATA);
+        jeuneTransactions    = structuredClone(DEFAULT_JEUNE_DATA);
+        avSnapshots          = structuredClone(DEFAULT_AV_DATA);
+      }
+    }
+
+    // Navigation entre les 5 pages
+    function switchTab(tab) {
+      const views = ['dashboard', 'checking', 'livret', 'jeune', 'av'];
+      views.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === tab) {
+          btn.classList.add('active');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'checking')  renderChecking();
+      if (tab === 'livret')    renderLivret();
+      if (tab === 'jeune')     renderJeune();
+      if (tab === 'av')        renderAv();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Helpers de calcul
+    function getSortedCheckingWithBalance() {
+      const sorted = [...checkingTransactions].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+      let running = 0;
+      return sorted.map(t => {
+        running = Math.round((running + Number(t.amount)) * 100) / 100;
+        return { ...t, balanceAfter: running };
+      });
+    }
+
+    function getSortedAv() {
+      return [...avSnapshots].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    }
+
+    function getTotals() {
+      const checking = checkingTransactions.reduce((s, t) => s + Number(t.amount), 0);
+      const epargne  = livretTransactions.filter(t => t.category === 'Épargne').reduce((s, t) => s + Number(t.amount), 0);
+      const attente  = livretTransactions.filter(t => t.category === 'En attendant').reduce((s, t) => s + Number(t.amount), 0);
+      const livret   = epargne + attente;
+      const jeune    = jeuneTransactions.reduce((s, t) => s + Number(t.amount), 0);
+      const avList   = getSortedAv();
+      const av       = avList.length > 0 ? Number(avList[avList.length - 1].value) : 0;
+      const total    = checking + livret + jeune + av;
+      return { checking, epargne, attente, livret, jeune, av, total };
+    }
+
+    // =========================================================
+    // RENDU 1 : TABLEAU DE BORD
+    // =========================================================
+    function setDashChartMode(mode) {
+      dashChartMode = mode;
+      ['checking', 'av', 'both'].forEach(m => {
+        const el = document.getElementById(`dash-mode-${m}`);
+        if (m === mode) {
+          el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+        } else {
+          el.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+      renderDashLineChart();
+    }
+
+    function renderDashLineChart() {
+      const ctx = document.getElementById('dashLineChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (chartDashLine) chartDashLine.destroy();
+
+      const chkDaily = {};
+      getSortedCheckingWithBalance().forEach(t => { chkDaily[t.date] = t.balanceAfter; });
+      const avDaily = {};
+      getSortedAv().forEach(s => { avDaily[s.date] = Number(s.value); });
+
+      let labels = [];
+      let datasets = [];
+
+      if (dashChartMode === 'checking') {
+        const dates = Object.keys(chkDaily).sort();
+        labels = dates.map(formatDateShort);
+        datasets = [{
+          label: 'Compte Courant',
+          data: dates.map(d => chkDaily[d]),
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37, 99, 235, 0.1)',
+          fill: true,
+          tension: 0.3,
+          borderWidth: 2.5,
+          pointRadius: 3
+        }];
+      } else if (dashChartMode === 'av') {
+        const dates = Object.keys(avDaily).sort();
+        labels = dates.map(formatDateShort);
+        datasets = [{
+          label: 'Assurance Vie',
+          data: dates.map(d => avDaily[d]),
+          borderColor: '#F59E0B',
+          backgroundColor: 'rgba(245, 158, 11, 0.12)',
+          fill: true,
+          tension: 0.3,
+          borderWidth: 2.5,
+          pointRadius: 3
+        }];
+      } else {
+        const allDates = Array.from(new Set([...Object.keys(chkDaily), ...Object.keys(avDaily)])).sort();
+        labels = allDates.map(formatDateShort);
+        let lastChk = null;
+        let lastAv = null;
+        const chkSeries = allDates.map(d => {
+          if (chkDaily[d] !== undefined) lastChk = chkDaily[d];
+          return lastChk;
+        });
+        const avSeries = allDates.map(d => {
+          if (avDaily[d] !== undefined) lastAv = avDaily[d];
+          return lastAv;
+        });
+        datasets = [
+          {
+            label: 'Compte Courant',
+            data: chkSeries,
+            borderColor: '#2563EB',
+            backgroundColor: 'rgba(37, 99, 235, 0.08)',
+            tension: 0.3,
+            borderWidth: 2.5,
+            pointRadius: 2.5,
+            spanGaps: true
+          },
+          {
+            label: 'Assurance Vie',
+            data: avSeries,
+            borderColor: '#F59E0B',
+            backgroundColor: 'rgba(245, 158, 11, 0.08)',
+            tension: 0.3,
+            borderWidth: 2.5,
+            pointRadius: 2.5,
+            spanGaps: true
+          }
+        ];
+      }
+
+      chartDashLine = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: c => `${c.dataset.label}: ${formatEUR(c.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            y: { ticks: { callback: v => formatEUR(v) } }
+          }
+        }
+      });
+    }
+
+    function renderDashboard() {
+      const t = getTotals();
+      document.getElementById('dash-total-wealth').textContent     = formatEUR(t.total);
+      document.getElementById('dash-checking-balance').textContent = formatEUR(t.checking);
+      document.getElementById('dash-checking-count').textContent   = `${checkingTransactions.length} opération${checkingTransactions.length > 1 ? 's' : ''}`;
+      document.getElementById('dash-livret-balance').textContent   = formatEUR(t.livret);
+      document.getElementById('dash-livret-split').textContent     = `Épargne ${formatEUR(t.epargne)} • Att. ${formatEUR(t.attente)}`;
+      document.getElementById('dash-jeune-balance').textContent    = formatEUR(t.jeune);
+      document.getElementById('dash-av-balance').textContent       = formatEUR(t.av);
+
+      const avList = getSortedAv();
+      const avDiff = avList.length >= 2 ? Number(avList[avList.length - 1].value) - Number(avList[0].value) : 0;
+      const avEl = document.getElementById('dash-av-perf');
+      avEl.textContent = `Relevés en euros (versements inclus)`;
+      avEl.className = 'text-xs font-medium mt-1 text-slate-500';
+
+      renderDashLineChart();
+
+      // Doughnut répartition
+      const dCtx = document.getElementById('dashDoughnutChart');
+      if (dCtx && typeof Chart !== 'undefined') {
+        if (chartDashDoughnut) chartDashDoughnut.destroy();
+        const items = [
+          { label: 'Compte Courant', value: Math.max(0, t.checking), color: '#2563EB' },
+          { label: 'Livret A',       value: Math.max(0, t.livret),   color: '#10B981' },
+          { label: 'Livret Jeune',   value: Math.max(0, t.jeune),    color: '#7C3AED' },
+          { label: 'Assurance Vie',  value: Math.max(0, t.av),       color: '#F59E0B' }
+        ];
+        chartDashDoughnut = new Chart(dCtx, {
+          type: 'doughnut',
+          data: {
+            labels: items.map(i => i.label),
+            datasets: [{
+              data: items.map(i => i.value),
+              backgroundColor: items.map(i => i.color),
+              borderWidth: 2,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => `${c.label}: ${formatEUR(c.parsed)}` } }
+            }
+          }
+        });
+
+        const sumPos = items.reduce((s, i) => s + i.value, 0) || 1;
+        document.getElementById('dash-doughnut-legend').innerHTML = items.map(i => `
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2 text-slate-600">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${i.color}"></span>
+              ${i.label}
+            </span>
+            <span class="font-semibold text-slate-900">${((i.value / sumPos) * 100).toFixed(1)} %</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================
+    // RENDU 2 : COMPTE COURANT
+    // =========================================================
+    function addChecking(e) {
+      e.preventDefault();
+      const date     = document.getElementById('chk-date').value;
+      const amount   = parseFloat(document.getElementById('chk-amount').value);
+      const reason   = document.getElementById('chk-reason').value.trim();
+      const category = document.getElementById('chk-category').value;
+      if (!date || isNaN(amount) || !reason) return;
+      checkingTransactions.push({ id: Date.now(), date, amount, reason, category });
+      saveData();
+      document.getElementById('chk-amount').value = '';
+      document.getElementById('chk-reason').value = '';
+      renderAll();
+      showToast('Opération ajoutée au Compte Courant.');
+    }
+
+    function deleteChecking(id) {
+      checkingTransactions = checkingTransactions.filter(t => t.id !== id);
+      saveData();
+      renderAll();
+      showToast('Opération supprimée.');
+    }
+
+    function renderChecking() {
+      const sorted = getSortedCheckingWithBalance();
+      const totalIn  = sorted.filter(t => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+      const totalOut = sorted.filter(t => t.amount < 0).reduce((s, t) => s + t.amount, 0);
+      const balance  = sorted.length ? sorted[sorted.length - 1].balanceAfter : 0;
+
+      document.getElementById('chk-total-in').textContent  = formatEUR(totalIn);
+      document.getElementById('chk-total-out').textContent = formatEUR(totalOut);
+      document.getElementById('chk-balance').textContent   = formatEUR(balance);
+
+      const search = (document.getElementById('chk-search').value || '').toLowerCase();
+      const fType  = document.getElementById('chk-filter-type').value;
+      const fCat   = document.getElementById('chk-filter-cat').value;
+
+      const filtered = [...sorted].reverse().filter(t => {
+        if (fType === 'in' && t.amount < 0) return false;
+        if (fType === 'out' && t.amount >= 0) return false;
+        if (fCat !== 'all' && t.category !== fCat) return false;
+        if (search && !t.reason.toLowerCase().includes(search) && !(t.category || '').toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('chk-table-body');
+      tbody.innerHTML = filtered.length ? filtered.map(t => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 pr-3 whitespace-nowrap text-slate-600">${formatDateFR(t.date)}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(t.reason)}</td>
+          <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(t.category || 'Autre')}</span></td>
+          <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap ${t.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${t.amount >= 0 ? '+' : ''}${formatEUR(t.amount)}</td>
+          <td class="py-2.5 px-3 text-right font-medium text-slate-700 whitespace-nowrap">${formatEUR(t.balanceAfter)}</td>
+          <td class="py-2.5 pl-3 text-right">
+            <button type="button" onclick="deleteChecking(${t.id})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Supprimer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400">Aucune opération trouvée.</td></tr>`;
+
+      // Graphique solde Compte Courant
+      const ctx = document.getElementById('checkingLineChart');
+      if (ctx && typeof Chart !== 'undefined') {
+        if (chartCheckingLine) chartCheckingLine.destroy();
+        const daily = {};
+        sorted.forEach(t => { daily[t.date] = t.balanceAfter; });
+        const dates = Object.keys(daily).sort();
+        chartCheckingLine = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: dates.map(formatDateShort),
+            datasets: [{
+              label: 'Solde',
+              data: dates.map(d => daily[d]),
+              borderColor: '#2563EB',
+              backgroundColor: 'rgba(37, 99, 235, 0.1)',
+              fill: true,
+              tension: 0.3,
+              borderWidth: 2.5,
+              pointRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => formatEUR(c.parsed.y) } } },
+            scales: { y: { ticks: { callback: v => formatEUR(v) } } }
+          }
+        });
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // RENDU 3 : LIVRET A
+    // =========================================================
+    function addLivret(e) {
+      e.preventDefault();
+      const date     = document.getElementById('liv-date').value;
+      const amount   = parseFloat(document.getElementById('liv-amount').value);
+      const category = document.getElementById('liv-category').value;
+      const reason   = document.getElementById('liv-reason').value.trim();
+      if (!date || isNaN(amount) || !reason) return;
+      livretTransactions.push({ id: Date.now(), date, amount, category, reason });
+      saveData();
+      document.getElementById('liv-amount').value = '';
+      document.getElementById('liv-reason').value = '';
+      renderAll();
+      showToast('Mouvement ajouté au Livret A.');
+    }
+
+    function transferLivret(e) {
+      e.preventDefault();
+      const dir    = document.getElementById('liv-tr-direction').value;
+      const amount = Math.abs(parseFloat(document.getElementById('liv-tr-amount').value));
+      const note   = document.getElementById('liv-tr-reason').value.trim();
+      if (isNaN(amount) || amount <= 0) return;
+
+      const today = new Date().toISOString().split('T')[0];
+      const baseId = Date.now();
+      const fromCat = dir === 'att-to-ep' ? 'En attendant' : 'Épargne';
+      const toCat   = dir === 'att-to-ep' ? 'Épargne' : 'En attendant';
+      const label   = note ? `Transfert: ${note}` : `Transfert ${fromCat} → ${toCat}`;
+
+      livretTransactions.push({ id: baseId,     date: today, amount: -amount, category: fromCat, reason: label });
+      livretTransactions.push({ id: baseId + 1, date: today, amount:  amount, category: toCat,   reason: label });
+      saveData();
+      document.getElementById('liv-tr-amount').value = '';
+      document.getElementById('liv-tr-reason').value = '';
+      renderAll();
+      showToast(`Transfert de ${formatEUR(amount)} effectué.`);
+    }
+
+    function deleteLivret(id) {
+      livretTransactions = livretTransactions.filter(t => t.id !== id);
+      saveData();
+      renderAll();
+      showToast('Mouvement supprimé.');
+    }
+
+    function renderLivret() {
+      const t = getTotals();
+      document.getElementById('liv-epargne-total').textContent = formatEUR(t.epargne);
+      document.getElementById('liv-attente-total').textContent = formatEUR(t.attente);
+      document.getElementById('liv-total').textContent         = formatEUR(t.livret);
+
+      const posTotal = Math.max(0, t.epargne) + Math.max(0, t.attente) || 1;
+      document.getElementById('liv-pct-epargne').textContent = `${((Math.max(0, t.epargne) / posTotal) * 100).toFixed(1)}%`;
+      document.getElementById('liv-pct-attente').textContent = `${((Math.max(0, t.attente) / posTotal) * 100).toFixed(1)}%`;
+
+      const fCat = document.getElementById('liv-filter-cat').value;
+      const list = [...livretTransactions]
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+        .filter(item => fCat === 'all' || item.category === fCat);
+
+      document.getElementById('liv-table-body').innerHTML = list.length ? list.map(item => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 pr-3 whitespace-nowrap text-slate-600">${formatDateFR(item.date)}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(item.reason)}</td>
+          <td class="py-2.5 px-3">
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium ${item.category === 'Épargne' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+              ${escapeHtml(item.category)}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap ${item.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${item.amount >= 0 ? '+' : ''}${formatEUR(item.amount)}</td>
+          <td class="py-2.5 pl-3 text-right">
+            <button type="button" onclick="deleteLivret(${item.id})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Supprimer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="py-8 text-center text-slate-400">Aucun mouvement.</td></tr>`;
+
+      const ctx = document.getElementById('livretChart');
+      if (ctx && typeof Chart !== 'undefined') {
+        if (chartLivret) chartLivret.destroy();
+        chartLivret = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Épargne', 'En attendant'],
+            datasets: [{
+              data: [Math.max(0, t.epargne), Math.max(0, t.attente)],
+              backgroundColor: ['#10B981', '#F59E0B'],
+              borderWidth: 2,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'bottom' },
+              tooltip: { callbacks: { label: c => `${c.label}: ${formatEUR(c.parsed)}` } }
+            }
+          }
+        });
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // RENDU 4 : LIVRET JEUNE
+    // =========================================================
+    function addJeune(e) {
+      e.preventDefault();
+      const date   = document.getElementById('j-date').value;
+      const amount = parseFloat(document.getElementById('j-amount').value);
+      const reason = document.getElementById('j-reason').value.trim();
+      if (!date || isNaN(amount) || !reason) return;
+      jeuneTransactions.push({ id: Date.now(), date, amount, reason });
+      saveData();
+      document.getElementById('j-amount').value = '';
+      document.getElementById('j-reason').value = '';
+      renderAll();
+      showToast('Opération ajoutée au Livret Jeune.');
+    }
+
+    function deleteJeune(id) {
+      jeuneTransactions = jeuneTransactions.filter(t => t.id !== id);
+      saveData();
+      renderAll();
+      showToast('Opération supprimée.');
+    }
+
+    function renderJeune() {
+      const balance = jeuneTransactions.reduce((s, t) => s + Number(t.amount), 0);
+      const pct = Math.min(100, Math.max(0, (balance / JEUNE_PLAFOND) * 100));
+      const rem = Math.max(0, JEUNE_PLAFOND - balance);
+
+      document.getElementById('jeune-balance').textContent   = formatEUR(balance);
+      document.getElementById('jeune-pct-label').textContent = `${pct.toFixed(1)} %`;
+      document.getElementById('jeune-progress-bar').style.width = `${pct}%`;
+      document.getElementById('jeune-remaining').textContent = balance >= JEUNE_PLAFOND
+        ? 'Plafond légal de 1 600,00 € atteint !'
+        : `Reste ${formatEUR(rem)} avant d'atteindre le plafond.`;
+
+      const list = [...jeuneTransactions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+      document.getElementById('jeune-table-body').innerHTML = list.length ? list.map(t => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 pr-3 whitespace-nowrap text-slate-600">${formatDateFR(t.date)}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-900">${escapeHtml(t.reason)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap ${t.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${t.amount >= 0 ? '+' : ''}${formatEUR(t.amount)}</td>
+          <td class="py-2.5 pl-3 text-right">
+            <button type="button" onclick="deleteJeune(${t.id})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Supprimer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" class="py-8 text-center text-slate-400">Aucune opération enregistrée sur le Livret Jeune.</td></tr>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // RENDU 5 : ASSURANCE VIE
+    // =========================================================
+    function addAv(e) {
+      e.preventDefault();
+      const date  = document.getElementById('av-date').value;
+      const value = parseFloat(document.getElementById('av-value').value);
+      if (!date || isNaN(value)) return;
+      avSnapshots.push({ id: Date.now(), date, value });
+      saveData();
+      document.getElementById('av-value').value = '';
+      renderAll();
+      showToast('Relevé d’Assurance Vie ajouté.');
+    }
+
+    function deleteAv(id) {
+      avSnapshots = avSnapshots.filter(s => s.id !== id);
+      saveData();
+      renderAll();
+      showToast('Relevé supprimé.');
+    }
+
+    function renderAv() {
+      const sorted = getSortedAv();
+      const latest = sorted.length ? Number(sorted[sorted.length - 1].value) : 0;
+      const first  = sorted.length ? Number(sorted[0].value) : 0;
+      const diff   = latest - first;
+
+      document.getElementById('av-latest-value').textContent = formatEUR(latest);
+      const perfEl = document.getElementById('av-perf-total');
+      perfEl.textContent = `${diff >= 0 ? '+' : ''}${formatEUR(diff)}`;
+      perfEl.className = `text-sm font-bold ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const rows = sorted.map((s, idx) => {
+        const prev = idx > 0 ? Number(sorted[idx - 1].value) : Number(s.value);
+        const d    = idx > 0 ? Number(s.value) - prev : 0;
+        return { ...s, d, isFirst: idx === 0 };
+      }).reverse();
+
+      document.getElementById('av-table-body').innerHTML = rows.length ? rows.map(r => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 pr-3 whitespace-nowrap text-slate-600">${formatDateFR(r.date)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-slate-900">${formatEUR(r.value)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold ${r.isFirst ? 'text-slate-400' : r.d >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+            ${r.isFirst ? '—' : `${r.d >= 0 ? '+' : ''}${formatEUR(r.d)}`}
+          </td>
+          <td class="py-2.5 pl-3 text-right">
+            <button type="button" onclick="deleteAv(${r.id})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Supprimer">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" class="py-8 text-center text-slate-400">Aucun relevé enregistré.</td></tr>`;
+
+      const ctx = document.getElementById('avLineChart');
+      if (ctx && typeof Chart !== 'undefined') {
+        if (chartAvLine) chartAvLine.destroy();
+        chartAvLine = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: sorted.map(s => formatDateShort(s.date)),
+            datasets: [{
+              label: 'Assurance Vie',
+              data: sorted.map(s => Number(s.value)),
+              borderColor: '#F59E0B',
+              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+              fill: true,
+              tension: 0.3,
+              borderWidth: 2.5,
+              pointRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => formatEUR(c.parsed.y) } } },
+            scales: { y: { ticks: { callback: v => formatEUR(v) } } }
+          }
+        });
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderChecking();
+      renderLivret();
+      renderJeune();
+      renderAv();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================
+    // SAUVEGARDE (JSON), RESTAURATION (.JSON / .CSV), EXPORT CSV & RESET
+    // =========================================================
+    function exportBackupJSON() {
+      const backup = {
+        app: 'Mon Budget',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        checkingTransactions,
+        livretTransactions,
+        jeuneTransactions,
+        avSnapshots
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mon-budget-sauvegarde-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON téléchargée !');
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('import-backup-input');
+      input.value = '';
+      input.click();
+    }
+
+    function parseDateToISO(dateStr) {
+      if (!dateStr) return '';
+      const clean = dateStr.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+      const parts = clean.split('/');
+      if (parts.length === 3) {
+        const [d, m, y] = parts;
+        return `${y.padStart(4, '20')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ';' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function handleImportBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const content  = e.target.result;
+          const fileName = file.name.toLowerCase();
+
+          let newChecking = [];
+          let newLivret   = [];
+          let newJeune    = [];
+          let newAv       = [];
+
+          if (fileName.endsWith('.json')) {
+            const data = JSON.parse(content);
+            if (
+              !data ||
+              !Array.isArray(data.checkingTransactions) ||
+              !Array.isArray(data.livretTransactions) ||
+              !Array.isArray(data.jeuneTransactions) ||
+              !Array.isArray(data.avSnapshots)
+            ) {
+              throw new Error('Format JSON invalide ou incomplet.');
+            }
+            newChecking = data.checkingTransactions;
+            newLivret   = data.livretTransactions;
+            newJeune    = data.jeuneTransactions;
+            newAv       = data.avSnapshots;
+          } else if (fileName.endsWith('.csv')) {
+            const lines = content.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+            if (lines.length < 2) {
+              throw new Error('Le fichier CSV est vide ou invalide.');
+            }
+            let idCounter = Date.now();
+            for (let i = 1; i < lines.length; i++) {
+              const cols = parseCSVLine(lines[i]);
+              if (cols.length < 3) continue;
+              const compte   = cols[0].toLowerCase();
+              const dateISO  = parseDateToISO(cols[1]);
+              const amount   = parseFloat(cols[2].replace(/\s/g, '').replace(',', '.'));
+              const reason   = (cols[3] || '').trim();
+              const category = (cols[4] || '').trim();
+
+              if (!dateISO || isNaN(amount)) continue;
+
+              if (compte.includes('courant')) {
+                newChecking.push({ id: idCounter++, date: dateISO, amount, reason: reason || 'Opération', category: category || 'Autre' });
+              } else if (compte.includes('livret a')) {
+                const cat = category.toLowerCase().includes('attendant') ? 'En attendant' : 'Épargne';
+                newLivret.push({ id: idCounter++, date: dateISO, amount, reason: reason || 'Mouvement', category: cat });
+              } else if (compte.includes('jeune')) {
+                newJeune.push({ id: idCounter++, date: dateISO, amount, reason: reason || 'Mouvement' });
+              } else if (compte.includes('assurance')) {
+                newAv.push({ id: idCounter++, date: dateISO, value: amount });
+              }
+            }
+            if (newChecking.length + newLivret.length + newJeune.length + newAv.length === 0) {
+              throw new Error('Aucune donnée valide trouvée dans le fichier CSV.');
+            }
+          } else {
+            throw new Error('Format non supporté. Utilise un fichier .json ou .csv.');
+          }
+
+          checkingTransactions = newChecking;
+          livretTransactions   = newLivret;
+          jeuneTransactions    = newJeune;
+          avSnapshots          = newAv;
+          saveData();
+          renderAll();
+
+          const total = newChecking.length + newLivret.length + newJeune.length + newAv.length;
+          showToast(`Sauvegarde chargée ! (${total} entrée${total > 1 ? 's' : ''} importée${total > 1 ? 's' : ''})`);
+        } catch (err) {
+          showToast(err.message || 'Erreur lors de la lecture du fichier.', true);
+        }
+      };
+      reader.onerror = function () {
+        showToast('Impossible de lire le fichier sélectionné.', true);
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function exportCSV() {
+      let csv = 'Compte;Date;Montant;Raison;Catégorie\n';
+      getSortedCheckingWithBalance().forEach(t => {
+        csv += `Compte Courant;${formatDateFR(t.date)};${Number(t.amount).toFixed(2).replace('.', ',')};"${t.reason.replace(/"/g, '""')}";"${t.category || ''}"\n`;
+      });
+      livretTransactions.forEach(t => {
+        csv += `Livret A;${formatDateFR(t.date)};${Number(t.amount).toFixed(2).replace('.', ',')};"${t.reason.replace(/"/g, '""')}";"${t.category}"\n`;
+      });
+      jeuneTransactions.forEach(t => {
+        csv += `Livret Jeune;${formatDateFR(t.date)};${Number(t.amount).toFixed(2).replace('.', ',')};"${t.reason.replace(/"/g, '""')}";""\n`;
+      });
+      getSortedAv().forEach(s => {
+        csv += `Assurance Vie;${formatDateFR(s.date)};${Number(s.value).toFixed(2).replace('.', ',')};"Relevé de valeur";""\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mon-budget-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Export CSV téléchargé !');
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      checkingTransactions = structuredClone(DEFAULT_CHECKING_DATA);
+      livretTransactions   = structuredClone(DEFAULT_LIVRET_DATA);
+      jeuneTransactions    = structuredClone(DEFAULT_JEUNE_DATA);
+      avSnapshots          = structuredClone(DEFAULT_AV_DATA);
+      saveData();
+      closeResetModal();
+      renderAll();
+      showToast('Les 4 comptes ont été réinitialisés.');
+    }
+
+    window.onload = function () {
+      const today = new Date().toISOString().split('T')[0];
+      ['chk-date', 'liv-date', 'j-date', 'av-date'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = today;
+      });
+      loadData();
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    };
+  </script>
+
+  <!-- Firebase Auth & Firestore pour la synchronisation multi-appareils -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      signInAnonymously,
+      signInWithCustomToken
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    let authMode = 'login';
+    let isRemoteUpdate = false;
+
+    function updateCloudUI(state, text) {
+      const dot    = document.getElementById('cloud-status-dot');
+      const title  = document.getElementById('cloud-status-title');
+      const email  = document.getElementById('cloud-status-email');
+      const btnIn  = document.getElementById('cloud-auth-btn');
+      const btnOut = document.getElementById('cloud-logout-btn');
+      const mobBtn = document.getElementById('mobile-auth-btn');
+
+      if (!dot || !title || !email) return;
+
+      if (currentUser && !currentUser.isAnonymous) {
+        dot.className = `w-2 h-2 rounded-full shrink-0 ${state === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-emerald-500'}`;
+        title.textContent = text || 'Synchronisé';
+        email.textContent = currentUser.email || 'Compte connecté';
+        btnIn.classList.add('hidden');
+        btnOut.classList.remove('hidden');
+        if (mobBtn) mobBtn.className = 'p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg border border-emerald-200 flex items-center gap-1';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        title.textContent = 'Mode local';
+        email.textContent = 'Non connecté au cloud';
+        btnIn.classList.remove('hidden');
+        btnOut.classList.add('hidden');
+        if (mobBtn) mobBtn.className = 'p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg border border-indigo-200 flex items-center gap-1';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getUserDocRef(uid) {
+      return doc(db, 'artifacts', appId, 'users', uid, 'budgetData', 'main');
+    }
+
+    async function pushDataToCloud() {
+      if (!db || !currentUser || currentUser.isAnonymous || isRemoteUpdate) return;
+      try {
+        updateCloudUI('syncing', 'Sauvegarde...');
+        await setDoc(getUserDocRef(currentUser.uid), {
+          checkingTransactions,
+          livretTransactions,
+          jeuneTransactions,
+          avSnapshots,
+          updatedAt: new Date().toISOString()
+        });
+        updateCloudUI('ok', 'Synchronisé');
+      } catch (err) {
+        console.error('Erreur de sauvegarde cloud:', err);
+        updateCloudUI('ok', 'Erreur sync');
+      }
+    }
+
+    window.__syncToCloud = pushDataToCloud;
+
+    function startListeningUser(uid) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      const ref = getUserDocRef(uid);
+      unsubscribeSnapshot = onSnapshot(ref, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          isRemoteUpdate = true;
+          if (Array.isArray(data.checkingTransactions)) checkingTransactions = data.checkingTransactions;
+          if (Array.isArray(data.livretTransactions))   livretTransactions   = data.livretTransactions;
+          if (Array.isArray(data.jeuneTransactions))    jeuneTransactions    = data.jeuneTransactions;
+          if (Array.isArray(data.avSnapshots))          avSnapshots          = data.avSnapshots;
+          try {
+            localStorage.setItem(STORAGE_KEY_CHECKING, JSON.stringify(checkingTransactions));
+            localStorage.setItem(STORAGE_KEY_LIVRET,   JSON.stringify(livretTransactions));
+            localStorage.setItem(STORAGE_KEY_JEUNE,    JSON.stringify(jeuneTransactions));
+            localStorage.setItem(STORAGE_KEY_AV,       JSON.stringify(avSnapshots));
+          } catch (e) {}
+          renderAll();
+          isRemoteUpdate = false;
+          updateCloudUI('ok', 'Synchronisé');
+        }
+      }, (err) => {
+        console.error('Erreur écoute cloud:', err);
+      });
+    }
+
+    window.openAuthModal = function () {
+      const m = document.getElementById('auth-modal');
+      document.getElementById('auth-error').classList.add('hidden');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeAuthModal = function () {
+      const m = document.getElementById('auth-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+
+    window.setAuthMode = function (mode) {
+      authMode = mode;
+      const tLogin  = document.getElementById('auth-tab-login');
+      const tSignup = document.getElementById('auth-tab-signup');
+      const subText = document.getElementById('auth-submit-text');
+      const migrate = document.getElementById('auth-migrate-wrap');
+      document.getElementById('auth-error').classList.add('hidden');
+
+      if (mode === 'login') {
+        tLogin.className  = 'py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+        tSignup.className = 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        subText.textContent = 'Se connecter';
+        migrate.classList.add('hidden');
+      } else {
+        tSignup.className = 'py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+        tLogin.className  = 'py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        subText.textContent = 'Créer mon compte';
+        migrate.classList.remove('hidden');
+      }
+    };
+
+    window.handleAuthSubmit = async function (e) {
+      e.preventDefault();
+      if (!auth) {
+        const errEl = document.getElementById('auth-error');
+        errEl.textContent = 'Service cloud non configuré dans cet environnement.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const email    = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errEl    = document.getElementById('auth-error');
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      errEl.classList.add('hidden');
+      submitBtn.disabled = true;
+
+      try {
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const shouldMigrate = document.getElementById('auth-migrate-check').checked;
+          if (shouldMigrate && db) {
+            await setDoc(getUserDocRef(cred.user.uid), {
+              checkingTransactions,
+              livretTransactions,
+              jeuneTransactions,
+              avSnapshots,
+              updatedAt: new Date().toISOString()
+            });
+          }
+          showToast('Compte créé et données synchronisées !');
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast('Connecté ! Chargement de vos données...');
+        }
+        document.getElementById('auth-password').value = '';
+        closeAuthModal();
+      } catch (err) {
+        let msg = 'Une erreur est survenue.';
+        if (err.code === 'auth/email-already-in-use') msg = 'Cette adresse e-mail est déjà utilisée.';
+        else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') msg = 'E-mail ou mot de passe incorrect.';
+        else if (err.code === 'auth/weak-password') msg = 'Le mot de passe doit contenir au moins 6 caractères.';
+        else if (err.code === 'auth/invalid-email') msg = 'Adresse e-mail invalide.';
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    };
+
+    window.handleSignOut = async function () {
+      if (!auth) return;
+      try {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        await signOut(auth);
+        showToast('Déconnecté. Retour au mode local.');
+      } catch (err) {
+        showToast('Erreur lors de la déconnexion.', true);
+      }
+    };
+
+    // Initialisation Firebase si la configuration est présente
+    try {
+      if (typeof __firebase_config !== 'undefined') {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        onAuthStateChanged(auth, async (user) => {
+          currentUser = user;
+          if (user && !user.isAnonymous) {
+            updateCloudUI('ok', 'Synchronisé');
+            startListeningUser(user.uid);
+          } else {
+            updateCloudUI('local', 'Mode local');
+          }
+        });
+      } else {
+        updateCloudUI('local', 'Mode local');
+      }
+    } catch (e) {
+      console.error('Init cloud error:', e);
+      updateCloudUI('local', 'Mode local');
+    }
+  </script>
+</body>
+</html>
